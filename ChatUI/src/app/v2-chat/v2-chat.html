@@ -1,0 +1,216 @@
+<main class="v2-page container-fluid py-3">
+  <div class="v2-layout row g-3">
+    <aside class="col-12 col-md-4 col-lg-3">
+      <section class="conversation-panel card h-100">
+        <header class="card-header d-flex align-items-center justify-content-between gap-2">
+          <h1 class="h5 mb-0">V2 Conversations</h1>
+          <button
+            class="btn btn-sm btn-primary"
+            type="button"
+            [disabled]="isLoading() || isCreatingConversation()"
+            (click)="createConversation()">
+            New chat
+          </button>
+        </header>
+
+        <nav class="list-group list-group-flush conversation-list" aria-label="Saved conversations">
+          @if (isLoadingConversations()) {
+            <div class="list-group-item text-secondary">Loading conversations...</div>
+          } @else if (conversations().length === 0) {
+            <div class="list-group-item text-secondary">No saved conversations yet.</div>
+          } @else {
+            @for (conversation of conversations(); track conversation.id) {
+              <div
+                class="list-group-item d-flex align-items-center gap-2"
+                [class.active]="selectedConversationId() === conversation.id">
+                @if (editingConversationId() === conversation.id) {
+                  <form
+                    class="conversation-rename d-flex flex-grow-1 gap-1"
+                    (submit)="saveConversationTitle(conversation.id); $event.preventDefault()">
+                    <input
+                      class="form-control form-control-sm"
+                      type="text"
+                      [ngModel]="titleDraft()"
+                      (ngModelChange)="titleDraft.set($event)"
+                      name="conversationTitle"
+                      maxlength="100"
+                      aria-label="Conversation name"
+                      [disabled]="isSavingTitle()" />
+                    <button
+                      class="btn btn-sm btn-success"
+                      type="submit"
+                      [disabled]="!titleDraft().trim() || isSavingTitle()"
+                      [attr.aria-label]="'Save name for ' + conversation.title">
+                      Save
+                    </button>
+                    <button
+                      class="btn btn-sm btn-outline-secondary"
+                      type="button"
+                      [disabled]="isSavingTitle()"
+                      (click)="cancelRenaming()">
+                      Cancel
+                    </button>
+                  </form>
+                } @else {
+                  <button
+                    class="conversation-select btn btn-link text-start text-decoration-none p-0 flex-grow-1"
+                    type="button"
+                    [disabled]="isLoading()"
+                    (click)="selectConversation(conversation.id)">
+                    {{ conversation.title }}
+                  </button>
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    type="button"
+                    [disabled]="isLoading() || isSavingTitle()"
+                    [attr.aria-label]="'Rename ' + conversation.title"
+                    (click)="startRenaming(conversation)">
+                    Rename
+                  </button>
+                }
+                <button
+                  class="btn btn-sm btn-outline-danger ms-auto"
+                  type="button"
+                  [disabled]="isLoading() || isSavingTitle() || isDeletingConversation()"
+                  [attr.aria-label]="'Delete ' + conversation.title"
+                  (click)="requestDelete(conversation)">
+                  Delete
+                </button>
+              </div>
+            }
+          }
+        </nav>
+        <footer class="card-footer">
+          <a class="small" routerLink="/">Return to V1 chat</a>
+        </footer>
+      </section>
+    </aside>
+
+    <section class="col-12 col-md-8 col-lg-9">
+      <div class="chat-panel card">
+        <header class="card-header">
+          <h2 class="h5 mb-0">Streaming Chat</h2>
+        </header>
+
+        <div #messagesContainer class="messages p-3" aria-live="polite">
+          @if (messages().length === 0) {
+            <p class="text-secondary mb-0">
+              Type a message below to start a conversation. Your V2 conversations are saved locally by the backend.
+            </p>
+          }
+          @for (message of messages(); track $index) {
+            <div
+              class="d-flex mb-3"
+              [class.justify-content-end]="message.role === 'user'"
+              [class.justify-content-start]="message.role === 'assistant'">
+              <div
+                class="message rounded-3 px-3 py-2"
+                [class.bg-primary]="message.role === 'user'"
+                [class.text-white]="message.role === 'user'"
+                [class.bg-white]="message.role === 'assistant'"
+                [class.border]="message.role === 'assistant'">
+                {{ message.content }}
+                @if (isLoading() && $last && message.role === 'assistant' && !message.content) {
+                  <span class="text-secondary">Thinking...</span>
+                }
+              </div>
+            </div>
+          }
+          @if (errorMessage()) {
+            <div class="alert alert-danger py-2" role="alert">{{ errorMessage() }}</div>
+          }
+          @if (canRetry() && !isLoading()) {
+            <button class="btn btn-sm btn-outline-primary" type="button" (click)="retryMessage()">
+              Retry response
+            </button>
+          }
+        </div>
+
+        <footer class="card-footer bg-white">
+          <form class="d-flex gap-2" (submit)="sendMessage(); $event.preventDefault()">
+            <input
+              class="form-control"
+              type="text"
+              [ngModel]="draft()"
+              (ngModelChange)="draft.set($event)"
+              name="message"
+              [placeholder]="selectedConversationId() ? 'Type a message...' : 'Type a message to start a conversation...'"
+              autocomplete="off"
+              [disabled]="isLoading() || isCreatingConversation() || isLoadingConversations()" />
+            @if (isLoading()) {
+              <button class="btn btn-outline-secondary" type="button" (click)="stopGeneration()">
+                Stop
+              </button>
+            } @else {
+              <button
+                class="btn btn-primary"
+                type="submit"
+                [disabled]="!draft().trim() || isCreatingConversation() || isLoadingConversations()">
+                Send
+              </button>
+            }
+          </form>
+        </footer>
+      </div>
+    </section>
+  </div>
+
+  @if (pendingDelete(); as conversationToDelete) {
+    <div
+      class="modal fade show d-block"
+      tabindex="-1"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="deleteConversationTitle"
+      aria-describedby="deleteConversationDescription"
+      (keydown.escape)="cancelDelete()">
+      <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content shadow">
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="deleteConversationTitle">
+              Delete this conversation?
+            </h2>
+            <button
+              class="btn-close"
+              type="button"
+              aria-label="Cancel deletion"
+              [disabled]="isDeletingConversation()"
+              (click)="cancelDelete()">
+            </button>
+          </div>
+          <div class="modal-body">
+            <p class="mb-1">
+              You are about to delete <strong>{{ conversationToDelete.title }}</strong>.
+            </p>
+            <p class="text-secondary mb-0" id="deleteConversationDescription">
+              This also deletes its messages and cannot be undone.
+            </p>
+          </div>
+          <div class="modal-footer">
+            <button
+              class="btn btn-outline-secondary"
+              type="button"
+              autofocus
+              [disabled]="isDeletingConversation()"
+              (click)="cancelDelete()">
+              Cancel
+            </button>
+            <button
+              class="btn btn-danger"
+              type="button"
+              [disabled]="isDeletingConversation()"
+              (click)="confirmDeleteConversation()">
+              @if (isDeletingConversation()) {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                Deleting...
+              } @else {
+                Delete conversation
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-backdrop fade show"></div>
+  }
+</main>

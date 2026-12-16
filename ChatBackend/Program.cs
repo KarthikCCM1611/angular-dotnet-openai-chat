@@ -1,6 +1,7 @@
 using ChatBackend.Models;
 using ChatBackend.Logging;
 using ChatBackend.Services;
+using ChatBackend.V2;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
 builder.Services.AddHostedService<DailyChatAuditLogInitializer>();
+builder.Services.AddV2Chat();
 
 builder.Services.Configure<OpenAIOptions>(
     builder.Configuration.GetSection(OpenAIOptions.SectionName));

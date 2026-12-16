@@ -8,3 +8,24 @@ body {
   background: #f4f7fb;
   font-family: "Segoe UI", Arial, sans-serif;
 }
+
+html:has(app-v2-chat),
+body:has(app-v2-chat) {
+  height: 100%;
+  overflow: hidden;
+}
+
+app-root:has(app-chat),
+app-root:has(app-v2-chat) {
+  display: flex !important;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+app-root:has(app-chat) > app-chat,
+app-root:has(app-v2-chat) > app-v2-chat {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}

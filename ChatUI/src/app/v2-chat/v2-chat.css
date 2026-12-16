@@ -1,0 +1,97 @@
+:host {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.v2-page {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.v2-layout {
+  height: 100%;
+  min-height: 0;
+}
+
+.v2-layout > aside,
+.v2-layout > section,
+.conversation-panel,
+.chat-panel {
+  min-height: 0;
+}
+
+.v2-layout > section {
+  display: flex;
+  flex-direction: column;
+}
+
+.conversation-panel {
+  height: 100%;
+}
+
+.conversation-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.conversation-select {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.conversation-rename {
+  min-width: 0;
+}
+
+.conversation-rename input {
+  min-width: 0;
+}
+
+.conversation-panel .list-group-item.active .conversation-select {
+  color: #fff;
+}
+
+.chat-panel {
+  flex: 1 1 0;
+}
+
+.messages {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: #f8fafc;
+  white-space: pre-wrap;
+}
+
+.message {
+  max-width: 75%;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767.98px) {
+  .v2-layout {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .v2-layout > aside {
+    flex: 0 0 9rem;
+    height: 9rem;
+  }
+
+  .v2-layout > section {
+    flex: 1 1 0;
+  }
+
+  .conversation-panel {
+    height: 100%;
+  }
+
+  .conversation-list {
+    max-height: none;
+  }
+
+}

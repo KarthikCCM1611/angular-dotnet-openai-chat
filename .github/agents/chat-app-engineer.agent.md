@@ -17,6 +17,8 @@ Maintain the full-stack chat application using:
 ## Project Scope
 The current version is V1: a direct chat request/response flow with component-held history. Do not add streaming, authentication, database, caching, persistence, or rate limiting unless the requested change moves the project to a later roadmap version.
 
+The shared Angular app shell provides navigation between V1 at `/` and V2 at `/v2`, with the active version indicated. Keep this navigation in the shared shell and available from both routes; do not duplicate it inside chat components or change V1's default route.
+
 ## Skills
 - For anything in `ChatUI`, read and follow `.github/skills/frontend-chat-ui/SKILL.md`.
 - For anything in `ChatBackend`, read and follow `.github/skills/backend-chat-api/SKILL.md`.
@@ -29,6 +31,7 @@ The current version is V1: a direct chat request/response flow with component-he
 
 ## Definition of Done
 - Implementation is complete and focused.
+- Shared navigation switches between `/` and `/v2` from either version without changing V1 chat behavior.
 - Existing behavior outside the requested change is preserved.
 - `dotnet build` passes for `ChatBackend`.
 - `npm run build` passes for `ChatUI`.

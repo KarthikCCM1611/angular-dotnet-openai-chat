@@ -1,1 +1,22 @@
+<header class="app-navbar navbar navbar-expand navbar-dark bg-dark px-3">
+  <a class="navbar-brand fw-semibold" routerLink="/">Chat Application</a>
+  <nav class="navbar-nav ms-auto flex-row gap-2" aria-label="Chat version navigation">
+    <a
+      class="nav-link rounded px-3"
+      routerLink="/"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page">
+      V1
+    </a>
+    <a
+      class="nav-link rounded px-3"
+      routerLink="/v2"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page">
+      V2
+    </a>
+  </nav>
+</header>
+
 <router-outlet />

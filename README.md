@@ -1,16 +1,37 @@
 # Angular .NET OpenAI Chat
 
-A simple, full-stack chat application: Angular 21 sends a user's message and conversation history to an ASP.NET Core 10 API, which calls the OpenAI Chat Completions API and returns the assistant's reply.
+A full-stack chat application with an Angular 21 frontend and an ASP.NET Core 10 backend. It provides two separate chat experiences: V1 is the default, lightweight chat, and V2 adds saved conversations and streamed replies. Both versions use the configured OpenAI Chat Completions API.
 
-The repository also includes a custom Copilot agent and frontend/backend skills to guide bug fixes and feature development.
+## V1 and V2
 
-## Features
+| Version | UI route | API | Conversation behavior |
+| --- | --- | --- | --- |
+| V1 | `/` | `POST /api/chat` | Sends the current prompt and in-memory conversation history and displays the completed reply. Conversations are not saved by the backend. |
+| V2 | `/v2` | `/api/v2/conversations` | Saves conversations locally, streams replies, and supports create, select, rename, delete, retry, and stop. |
 
-- Chat UI with conversation history, loading indicator, friendly errors, and auto-scroll.
-- ASP.NET Core `POST /api/chat` endpoint with a typed `HttpClient` service.
-- Swagger UI for manually testing the API in Development.
-- Daily audit log files named by IST date, with request/response, token usage, and error details.
-- Custom Copilot agent and skills for maintaining the frontend and backend.
+The shared navigation switches between V1 and V2; `/` remains the default route.
+
+### V1
+
+V1 keeps the conversation history in the chat UI and sends it with each prompt to `POST /api/chat`. The API returns a complete response rather than streaming tokens. V1 does not use V2's saved-conversation store or conversation endpoints.
+
+### V2
+
+V2 starts in a blank new-chat state. Sending the first prompt creates a saved conversation and uses that prompt for its initial title. Conversations can be selected, reloaded, renamed, and deleted. New message activity moves a conversation to the top of the list; renaming does not change its position.
+
+Assistant replies stream to the UI using server-sent events. V2 also supports retrying an incomplete response without duplicating the user message, stopping generation, and client/server conversation-detail caching.
+
+V2 API endpoints:
+
+- `GET /api/v2/conversations` — list conversations.
+- `POST /api/v2/conversations` — create an empty conversation.
+- `GET /api/v2/conversations/{id}` — load a conversation and its messages.
+- `PUT /api/v2/conversations/{id}` — rename a conversation.
+- `DELETE /api/v2/conversations/{id}` — delete a conversation.
+- `POST /api/v2/conversations/{id}/messages/stream` — add a user message and stream the assistant reply.
+- `POST /api/v2/conversations/{id}/messages/retry/stream` — retry the last incomplete message.
+
+V2 conversation data is stored in `ChatBackend/Data/v2-conversations.json`, which is excluded from source control. This local JSON store is intended for a trusted, single local instance, not multi-instance production use. V2 has no authentication or authorization; do not expose its API publicly.
 
 ## Requirements
 
@@ -18,36 +39,15 @@ The repository also includes a custom Copilot agent and frontend/backend skills 
 - Node.js 20 or later and npm
 - An OpenAI API key with access to the configured model
 
-## Create an OpenAI API key
+## Configure the OpenAI API key
 
-1. Sign in to the [OpenAI Platform](https://platform.openai.com/).
-2. Open the API keys section and create a new secret key.
-3. Copy the key when it is displayed; it may not be shown again.
-
-### Configure the key in `appsettings.json`
-
-For local development, open `ChatBackend/appsettings.json` and set `OpenAI:ApiKey`:
-
-```json
-{
-  "OpenAI": {
-    "ApiKey": "YOUR_OPENAI_API_KEY",
-    "Model": "gpt-6-luna",
-    "BaseUrl": "https://api.openai.com/v1/"
-  }
-}
-```
-
-Replace the placeholder with your key. **Never commit a real API key or push it to GitHub.** Before committing, restore the checked-in value to an empty string. If a key has been committed or otherwise exposed, revoke it and create a replacement.
-
-The safer option is .NET user-secrets, which keeps the key outside the project files:
+Keep the API key out of source-controlled files. From the `ChatBackend` directory, configure it with .NET user-secrets:
 
 ```powershell
-cd "ChatBackend"
 dotnet user-secrets set "OpenAI:ApiKey" "YOUR_OPENAI_API_KEY"
 ```
 
-Alternatively, set the environment variable `OpenAI__ApiKey`.
+Alternatively, set the `OpenAI__ApiKey` environment variable. The checked-in `ChatBackend/appsettings.json` leaves `OpenAI:ApiKey` empty. If a key has been exposed, revoke it and create a replacement.
 
 ## Run locally
 
@@ -58,7 +58,7 @@ cd "ChatBackend"
 dotnet run
 ```
 
-The API listens at `http://localhost:5296` with the provided Development launch profile.
+The provided HTTP launch profile listens at `http://localhost:5296`.
 
 Start the frontend in another terminal:
 
@@ -68,11 +68,11 @@ npm install
 npm start
 ```
 
-Open [http://localhost:4200](http://localhost:4200).
+Open [http://localhost:4200](http://localhost:4200) for V1 or [http://localhost:4200/v2](http://localhost:4200/v2) for V2.
 
-## Test and API documentation
+## API documentation, build, and tests
 
-In Development, open Swagger UI at [http://localhost:5296/swagger](http://localhost:5296/swagger). Expand `POST /api/Chat`, choose **Try it out**, and submit:
+In Development, open Swagger UI at [http://localhost:5296/swagger](http://localhost:5296/swagger). To try V1, expand `POST /api/Chat` and submit:
 
 ```json
 {
@@ -96,18 +96,21 @@ npm test
 
 ## Audit logs and privacy
 
-The backend creates `ChatBackend/Logs/chat-log-yyyy-MM-dd.txt` using the current IST date, at startup and at midnight IST. Successful AI calls log the submitted prompt/history, assistant reply, token usage when provided by the API, timing, and provider request details. Failed API requests also log bounded request and response bodies with diagnostic metadata.
+The backend writes daily logs to `ChatBackend/Logs/chat-log-yyyy-MM-dd.txt` using the current IST date. V1 logs AI request outcomes and diagnostic details. V2 logs API operation metadata, conversation read/cache sources, and generation prompts, assistant output, and token usage when provided by the API.
 
-These logs can contain sensitive conversation content. Restrict access to them and delete them when no longer needed. The log directory is excluded from Git.
+Logs and saved V2 conversations can contain sensitive data. Restrict access to them and delete them when no longer needed. The log and conversation data directories are excluded from Git. Never put API keys or other credentials in logs or source files.
 
 ## Copilot customization
 
-- `.github/agents/chat-app-engineer.agent.md`: custom agent for the chat application.
-- `.github/skills/frontend-chat-ui/SKILL.md`: Angular UI maintenance skill.
-- `.github/skills/backend-chat-api/SKILL.md`: ASP.NET Core API maintenance skill.
+- `.github/agents/chat-app-engineer.agent.md`: custom agent for the V1 chat application.
+- `.github/skills/frontend-chat-ui/SKILL.md`: V1 Angular UI maintenance skill.
+- `.github/skills/backend-chat-api/SKILL.md`: V1 ASP.NET Core API maintenance skill.
+- `.github/agents/chat-app-engineer-v2.agent.md`: V2-only full-stack maintenance agent.
+- `.github/skills/frontend-chat-ui-v2/SKILL.md`: V2 Angular streaming and conversation UI skill.
+- `.github/skills/backend-chat-api-v2/SKILL.md`: V2 API, streaming, and persistence skill.
 
-The custom agent follows the skills for bug fixes and features, and its completion summaries report bug root cause/solution or feature implementation and user-visible behavior.
+V2 customization is version-specific and preserves the V1 flow.
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for the planned V1, V2, and V3 milestones.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the V1, V2, and V3 milestones.

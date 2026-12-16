@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 
 namespace ChatBackend.Logging;
@@ -11,6 +12,49 @@ public sealed class ChatRequestAuditMiddleware(
 
     public async Task InvokeAsync(HttpContext context)
     {
+        if (IsV2ConversationsApiRequest(context.Request.Path))
+        {
+            var stopwatch = Stopwatch.StartNew();
+            var failed = false;
+            try
+            {
+                await next(context);
+            }
+            catch
+            {
+                failed = true;
+                throw;
+            }
+            finally
+            {
+                stopwatch.Stop();
+                var conversationId = TryGetV2ConversationId(
+                    context.Request.Path,
+                    out var parsedConversationId)
+                    ? parsedConversationId
+                    : (Guid?)null;
+                await ChatAuditLog.WriteAsync(
+                    environment.ContentRootPath,
+                    new
+                    {
+                        TimestampUtc = DateTimeOffset.UtcNow,
+                        Outcome = !failed
+                            && context.Response.StatusCode < StatusCodes.Status400BadRequest
+                                ? "api-request-succeeded"
+                                : "api-request-failed",
+                        Operation = $"{context.Request.Method} {context.Request.Path.Value}",
+                        RequestId = context.TraceIdentifier,
+                        Method = context.Request.Method,
+                        Path = context.Request.Path.Value,
+                        ConversationId = conversationId,
+                        HttpStatusCode = context.Response.StatusCode,
+                        DurationMilliseconds = stopwatch.ElapsedMilliseconds
+                    },
+                    logger);
+            }
+            return;
+        }
+
         if (!HttpMethods.IsPost(context.Request.Method)
             || !string.Equals(
                 context.Request.Path.Value,
@@ -62,6 +106,34 @@ public sealed class ChatRequestAuditMiddleware(
                     logger);
             }
         }
+    }
+
+    private static bool IsV2ConversationsApiRequest(PathString requestPath)
+    {
+        const string apiPrefix = "/api/v2/conversations";
+        var path = requestPath.Value;
+        return string.Equals(path, apiPrefix, StringComparison.OrdinalIgnoreCase)
+            || path?.StartsWith($"{apiPrefix}/", StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    private static bool TryGetV2ConversationId(
+        PathString requestPath,
+        out Guid conversationId)
+    {
+        var segments = requestPath.Value?.Split(
+            '/',
+            StringSplitOptions.RemoveEmptyEntries);
+        if (segments is { Length: >= 4 }
+            && string.Equals(segments[0], "api", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(segments[1], "v2", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(segments[2], "conversations", StringComparison.OrdinalIgnoreCase)
+            && Guid.TryParse(segments[3], out conversationId))
+        {
+            return true;
+        }
+
+        conversationId = Guid.Empty;
+        return false;
     }
 
     private static async Task<(string Body, bool Truncated)> ReadRequestBodyAsync(

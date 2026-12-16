@@ -11,7 +11,9 @@ description: Use for Angular ChatUI features and bug fixes, including the chat c
 - `ChatUI/src/app/chat/chat.css`: chat-specific responsive styles.
 - `ChatUI/src/app/chat/chat.service.ts`: HTTP contract with the backend.
 - `ChatUI/src/environments/environment*.ts`: API base URL.
-- `ChatUI/src/app/app.routes.ts`: default chat route.
+- `ChatUI/src/app/app.routes.ts`: V1 default route (`/`) and V2 route (`/v2`).
+- `ChatUI/src/app/app.ts`, `app.html`, and `app.css`: shared shell and navigation between versions.
+- `ChatUI/src/app/app.spec.ts`: app shell and route navigation tests.
 
 ## Responsibilities
 - Keep one `ChatService` for `/api/chat`.
@@ -20,6 +22,9 @@ description: Use for Angular ChatUI features and bug fixes, including the chat c
 - Use Bootstrap utilities and classes plus small component CSS.
 - Show a loading state and friendly error state; disable send while waiting.
 - Scroll after messages and loading indicators change.
+- Keep the composer visible in long chats by scrolling the message pane, not the page.
+- Keep shared version navigation in the app shell: V1 links to `/`, V2 links to `/v2`, and the active route is indicated. Do not duplicate version navigation inside chat components.
+- Preserve the V1 default route and V1 chat contract when updating shared navigation.
 
 ## Run, Build, and Test
 ```powershell
@@ -45,6 +50,7 @@ npm test
 - Loading and error states remain consistent.
 - Send button and Enter key do not duplicate submissions.
 - User messages align right and assistant messages align left.
+- Verify the shared navigation appears on both routes and switches correctly between V1 (`/`) and V2 (`/v2`).
 
 ## Change Summary Template
 - Area:

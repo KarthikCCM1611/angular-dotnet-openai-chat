@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+.app-navbar {
+  min-height: 3.5rem;
+}
+
+.app-navbar .nav-link {
+  color: rgb(255 255 255 / 75%);
+}
+
+.app-navbar .nav-link:hover,
+.app-navbar .nav-link.active {
+  color: #fff;
+  background: rgb(255 255 255 / 12%);
+}
