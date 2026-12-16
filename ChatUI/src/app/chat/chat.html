@@ -1,0 +1,60 @@
+<main class="chat-page d-flex align-items-center justify-content-center">
+  <section class="chat-card card shadow-sm" aria-label="Chat application">
+    <header class="card-header bg-primary text-white">
+      <h1 class="h5 mb-0">Chat Assistant</h1>
+    </header>
+
+    <div #messagesContainer class="messages" aria-live="polite">
+      @for (message of messages(); track $index) {
+        <div
+          class="d-flex mb-3"
+          [class.justify-content-end]="message.role === 'user'"
+          [class.justify-content-start]="message.role === 'assistant'">
+          <div
+            class="message rounded-3 px-3 py-2"
+            [class.bg-primary]="message.role === 'user'"
+            [class.text-white]="message.role === 'user'"
+            [class.bg-white]="message.role === 'assistant'"
+            [class.border]="message.role === 'assistant'">
+            {{ message.content }}
+          </div>
+        </div>
+      }
+
+      @if (isLoading()) {
+        <div class="d-flex justify-content-start mb-3">
+          <div class="typing rounded-3 border bg-white px-3 py-2 text-secondary">
+            Typing...
+          </div>
+        </div>
+      }
+
+      @if (errorMessage()) {
+        <div class="alert alert-danger py-2 mb-0" role="alert">
+          {{ errorMessage() }}
+        </div>
+      }
+    </div>
+
+    <footer class="card-footer bg-white">
+      <form class="d-flex gap-2" (submit)="sendMessage(); $event.preventDefault()">
+        <input
+          class="form-control"
+          type="text"
+          [ngModel]="draft()"
+          (ngModelChange)="draft.set($event)"
+          name="message"
+          placeholder="Type a message..."
+          autocomplete="off"
+          [disabled]="isLoading()"
+          (keydown.enter)="sendMessage()" />
+        <button
+          class="btn btn-primary"
+          type="submit"
+          [disabled]="isLoading() || !draft().trim()">
+          Send
+        </button>
+      </form>
+    </footer>
+  </section>
+</main>

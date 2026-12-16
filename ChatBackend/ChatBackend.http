@@ -1,0 +1,19 @@
+@baseUrl = http://localhost:5296
+
+POST {{baseUrl}}/api/chat
+Content-Type: application/json
+
+{
+  "message": "Hello",
+  "history": []
+}
+
+###
+
+POST {{baseUrl}}/api/chat
+Content-Type: application/json
+
+{
+  "message": "",
+  "history": []
+}

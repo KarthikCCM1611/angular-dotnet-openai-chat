@@ -1,0 +1,10 @@
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #f4f7fb;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
