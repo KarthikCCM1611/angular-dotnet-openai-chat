@@ -1,0 +1,128 @@
+<main class="v3-auth-page container py-5">
+  <section class="v3-auth-card card mx-auto shadow-sm">
+    <div class="card-body p-4">
+      <h1 class="h4 mb-4">{{ isRegister ? 'Create your V3 account' : 'Sign in to V3 chat' }}</h1>
+
+      @if (errorMessage()) {
+        <div class="alert alert-danger" role="alert">{{ errorMessage() }}</div>
+      }
+
+      <form #authForm="ngForm" class="d-grid gap-3" (ngSubmit)="submit(authForm)">
+        <div>
+          <label class="form-label" for="v3-auth-email">Email</label>
+          <input
+            id="v3-auth-email"
+            class="form-control"
+            type="email"
+            name="email"
+            #emailField="ngModel"
+            autocomplete="email"
+            required
+            maxlength="254"
+            [class.is-invalid]="emailField.invalid && (emailField.touched || authForm.submitted)"
+            [attr.aria-invalid]="emailField.invalid && (emailField.touched || authForm.submitted)"
+            [attr.aria-describedby]="emailField.invalid && (emailField.touched || authForm.submitted) ? 'v3-auth-email-error' : null"
+            [ngModel]="email()"
+            (ngModelChange)="email.set($event)"
+            [disabled]="isSubmitting()" />
+          @if (emailField.invalid && (emailField.touched || authForm.submitted)) {
+            <div id="v3-auth-email-error" class="invalid-feedback" role="alert">
+              @if (emailField.errors?.['required']) {
+                Enter your email address.
+              } @else if (emailField.errors?.['email']) {
+                Enter a valid email address.
+              } @else if (emailField.errors?.['maxlength']) {
+                Email address must be 254 characters or fewer.
+              }
+            </div>
+          }
+        </div>
+
+        <div>
+          <label class="form-label" for="v3-auth-password">Password</label>
+          <input
+            id="v3-auth-password"
+            class="form-control"
+            type="password"
+            name="password"
+            #passwordField="ngModel"
+            [autocomplete]="isRegister ? 'new-password' : 'current-password'"
+            required
+            minlength="12"
+            maxlength="128"
+            [class.is-invalid]="passwordField.invalid && (passwordField.touched || authForm.submitted)"
+            [attr.aria-invalid]="passwordField.invalid && (passwordField.touched || authForm.submitted)"
+            [attr.aria-describedby]="passwordField.invalid && (passwordField.touched || authForm.submitted) ? 'v3-auth-password-error' : null"
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event)"
+            [disabled]="isSubmitting()" />
+          @if (passwordField.invalid && (passwordField.touched || authForm.submitted)) {
+            <div id="v3-auth-password-error" class="invalid-feedback" role="alert">
+              @if (passwordField.errors?.['required']) {
+                Enter your password.
+              } @else if (passwordField.errors?.['minlength']) {
+                Password must be at least 12 characters.
+              } @else if (passwordField.errors?.['maxlength']) {
+                Password must be 128 characters or fewer.
+              }
+            </div>
+          }
+          @if (isRegister) {
+            <div class="form-text">Use at least 12 characters.</div>
+          }
+        </div>
+
+        @if (isRegister) {
+          <div>
+            <label class="form-label" for="v3-auth-confirm-password">Confirm password</label>
+            <input
+              id="v3-auth-confirm-password"
+              class="form-control"
+              type="password"
+              name="confirmPassword"
+              #confirmPasswordField="ngModel"
+              autocomplete="new-password"
+              required
+              maxlength="128"
+              [class.is-invalid]="(confirmPasswordField.invalid || (confirmPassword().length > 0 && password() !== confirmPassword())) && (confirmPasswordField.touched || authForm.submitted)"
+              [attr.aria-invalid]="(confirmPasswordField.invalid || (confirmPassword().length > 0 && password() !== confirmPassword())) && (confirmPasswordField.touched || authForm.submitted)"
+              [attr.aria-describedby]="(confirmPasswordField.invalid || (confirmPassword().length > 0 && password() !== confirmPassword())) && (confirmPasswordField.touched || authForm.submitted) ? 'v3-auth-confirm-password-error' : null"
+              [ngModel]="confirmPassword()"
+              (ngModelChange)="confirmPassword.set($event)"
+              [disabled]="isSubmitting()" />
+            @if ((confirmPasswordField.invalid || (confirmPassword().length > 0 && password() !== confirmPassword())) && (confirmPasswordField.touched || authForm.submitted)) {
+              <div id="v3-auth-confirm-password-error" class="invalid-feedback" role="alert">
+                @if (confirmPasswordField.errors?.['required']) {
+                  Confirm your password.
+                } @else if (confirmPasswordField.errors?.['maxlength']) {
+                  Password must be 128 characters or fewer.
+                } @else {
+                  The passwords do not match.
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <button class="btn btn-primary" type="submit" [disabled]="isSubmitting()">
+          @if (isSubmitting()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            Please wait...
+          } @else {
+            {{ isRegister ? 'Create account' : 'Sign in' }}
+          }
+        </button>
+      </form>
+
+      <p class="mb-0 mt-4 text-center">
+        @if (isRegister) {
+          Already have an account?
+          <a routerLink="/login" [queryParams]="route.snapshot.queryParams">Sign in</a>
+        } @else {
+          New to V3 chat?
+          <a routerLink="/register" [queryParams]="route.snapshot.queryParams">Create an account</a>
+        }
+      </p>
+    </div>
+  </section>
+</main>

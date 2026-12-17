@@ -1,0 +1,94 @@
+:host {
+  display: block;
+  height: calc(100vh - 3.5rem);
+  height: calc(100dvh - 3.5rem);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.v3-page {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.v3-layout {
+  height: 100%;
+  min-height: 0;
+}
+
+.v3-layout > aside,
+.v3-layout > section,
+.v3-conversation-panel,
+.v3-chat-panel {
+  min-height: 0;
+}
+
+.v3-layout > section {
+  display: flex;
+  flex-direction: column;
+}
+
+.v3-conversation-panel {
+  height: 100%;
+}
+
+.v3-conversation-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.v3-conversation-select {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.v3-conversation-rename {
+  min-width: 0;
+}
+
+.v3-conversation-rename input {
+  min-width: 0;
+}
+
+.v3-conversation-panel .list-group-item.active .v3-conversation-select {
+  color: #fff;
+}
+
+.v3-chat-panel {
+  flex: 1 1 0;
+}
+
+.v3-messages {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: #f8fafc;
+  white-space: pre-wrap;
+}
+
+.v3-message {
+  max-width: 75%;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767.98px) {
+  .v3-layout {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .v3-layout > aside {
+    flex: 0 0 9rem;
+    height: 9rem;
+  }
+
+  .v3-layout > section {
+    flex: 1 1 0;
+  }
+
+  .v3-conversation-panel {
+    height: 100%;
+  }
+}

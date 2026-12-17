@@ -1,0 +1,7 @@
+.v3-auth-page {
+  min-height: calc(100vh - 3.5rem);
+}
+
+.v3-auth-card {
+  max-width: 28rem;
+}

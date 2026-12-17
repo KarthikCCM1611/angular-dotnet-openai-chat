@@ -2,14 +2,19 @@ using ChatBackend.Models;
 using ChatBackend.Logging;
 using ChatBackend.Services;
 using ChatBackend.V2;
+using ChatBackend.V3;
+using ChatBackend.V3Ef;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
-builder.Services.AddControllers();
+builder.Services.AddControllersWithViews();
 builder.Services.AddHostedService<DailyChatAuditLogInitializer>();
 builder.Services.AddV2Chat();
+builder.Services.AddV3Chat(builder.Environment.IsDevelopment());
+builder.Services.AddV3EfChat(builder.Configuration, builder.Environment.IsDevelopment());
 
 builder.Services.Configure<OpenAIOptions>(
     builder.Configuration.GetSection(OpenAIOptions.SectionName));
@@ -25,13 +30,19 @@ builder.Services.AddHttpClient<IChatService, ChatService>((serviceProvider, clie
 
 builder.Services.AddCors(options =>
 {
+    var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>()
+        ?? ["http://localhost:4200"];
     options.AddPolicy("ChatUI", policy =>
-        policy.WithOrigins("http://localhost:4200")
+        policy.WithOrigins(allowedOrigins)
             .AllowAnyHeader()
-            .AllowAnyMethod());
+            .AllowAnyMethod()
+            .AllowCredentials());
 });
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
@@ -46,6 +57,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors("ChatUI");
 app.UseMiddleware<ChatRequestAuditMiddleware>();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 app.Run();

@@ -1,0 +1,245 @@
+<main class="v3-page container-fluid py-3">
+  <div class="v3-layout row g-3">
+    <aside class="col-12 col-md-4 col-lg-3">
+      <section class="v3-conversation-panel card h-100">
+        <header class="card-header d-flex align-items-center justify-content-between gap-2">
+          <h1 class="h5 mb-0">V3 Conversations</h1>
+          <button
+            class="btn btn-sm btn-primary"
+            type="button"
+            [disabled]="isLoading() || isCreatingConversation()"
+            (click)="createConversation()">
+            New chat
+          </button>
+        </header>
+
+        <nav class="v3-conversation-list list-group list-group-flush" aria-label="Saved V3 conversations">
+          @if (isLoadingConversations()) {
+            <div class="list-group-item text-secondary">Loading conversations...</div>
+          } @else if (conversations().length === 0) {
+            <div class="list-group-item text-secondary">No saved conversations yet.</div>
+          } @else {
+            @for (conversation of conversations(); track conversation.id) {
+              <div
+                class="list-group-item d-flex align-items-center gap-2"
+                [class.active]="selectedConversationId() === conversation.id">
+                @if (editingConversationId() === conversation.id) {
+                  <form
+                    class="v3-conversation-rename d-flex flex-grow-1 gap-1"
+                    (submit)="saveConversationTitle(conversation.id); $event.preventDefault()">
+                    <input
+                      class="form-control form-control-sm"
+                      type="text"
+                      [ngModel]="titleDraft()"
+                      (ngModelChange)="titleDraft.set($event)"
+                      name="conversationTitle"
+                      maxlength="100"
+                      aria-label="Conversation name"
+                      [disabled]="isSavingTitle()" />
+                    <button
+                      class="btn btn-sm btn-success"
+                      type="submit"
+                      [disabled]="!titleDraft().trim() || isSavingTitle()">
+                      Save
+                    </button>
+                    <button
+                      class="btn btn-sm btn-outline-secondary"
+                      type="button"
+                      [disabled]="isSavingTitle()"
+                      (click)="cancelRenaming()">
+                      Cancel
+                    </button>
+                  </form>
+                } @else {
+                  <button
+                    class="v3-conversation-select btn btn-link text-start text-decoration-none p-0 flex-grow-1"
+                    type="button"
+                    [disabled]="isLoading()"
+                    (click)="selectConversation(conversation.id)">
+                    {{ conversation.title }}
+                  </button>
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    type="button"
+                    [disabled]="isLoading() || isSavingTitle()"
+                    [attr.aria-label]="'Rename ' + conversation.title"
+                    (click)="startRenaming(conversation)">
+                    Rename
+                  </button>
+                }
+                <button
+                  class="btn btn-sm btn-outline-danger ms-auto"
+                  type="button"
+                  [disabled]="isLoading() || isSavingTitle() || isDeletingConversation()"
+                  [attr.aria-label]="'Delete ' + conversation.title"
+                  (click)="requestDelete(conversation)">
+                  Delete
+                </button>
+              </div>
+            }
+          }
+        </nav>
+      </section>
+    </aside>
+
+    <section class="col-12 col-md-8 col-lg-9">
+      <div class="v3-chat-panel card">
+        <header class="card-header d-flex align-items-center justify-content-between gap-2">
+          <div>
+            <h2 class="h5 mb-0">V3 Streaming Chat</h2>
+            @if (authService.currentUser(); as user) {
+              <small class="text-secondary">{{ user.email }}</small>
+            }
+          </div>
+          <button
+            class="btn btn-sm btn-outline-secondary"
+            type="button"
+            [disabled]="isSigningOut()"
+            (click)="signOut()">
+            {{ isSigningOut() ? 'Signing out...' : 'Sign out' }}
+          </button>
+        </header>
+
+        <div #messagesContainer class="v3-messages p-3" aria-live="polite">
+          @if (messages().length === 0) {
+            <p class="text-secondary mb-0">
+              Type or dictate a message below to start a V3 conversation. Your messages are saved in SQL Server.
+            </p>
+          }
+          @for (message of messages(); track $index) {
+            <div
+              class="d-flex mb-3"
+              [class.justify-content-end]="message.role === 'user'"
+              [class.justify-content-start]="message.role === 'assistant'">
+              <div
+                class="v3-message rounded-3 px-3 py-2"
+                [class.bg-primary]="message.role === 'user'"
+                [class.text-white]="message.role === 'user'"
+                [class.bg-white]="message.role === 'assistant'"
+                [class.border]="message.role === 'assistant'">
+                {{ message.content }}
+                @if (isLoading() && $last && message.role === 'assistant' && !message.content) {
+                  <span class="text-secondary">Thinking...</span>
+                }
+              </div>
+            </div>
+          }
+          @if (errorMessage()) {
+            <div class="alert alert-danger py-2" role="alert">{{ errorMessage() }}</div>
+          }
+          @if (canRetry() && !isLoading()) {
+            <button class="btn btn-sm btn-outline-primary" type="button" (click)="retryMessage()">
+              Retry response
+            </button>
+          }
+        </div>
+
+        <footer class="card-footer bg-white">
+          <form class="d-flex gap-2" (submit)="sendMessage(); $event.preventDefault()">
+            <input
+              class="form-control flex-grow-1"
+              type="text"
+              [ngModel]="draft()"
+              (ngModelChange)="draft.set($event)"
+              name="message"
+              [placeholder]="selectedConversationId() ? 'Type a message...' : 'Type a message to start a V3 conversation...'"
+              autocomplete="off"
+              [disabled]="isLoading() || isCreatingConversation() || isLoadingConversations() || isRecordingVoice()" />
+            <button
+              class="btn btn-outline-secondary text-nowrap"
+              type="button"
+              [disabled]="!isVoiceSupported() || isLoading() || isCreatingConversation() || isLoadingConversations()"
+              [attr.aria-label]="isRecordingVoice() ? 'Stop voice input' : 'Start voice input'"
+              (click)="toggleVoiceInput()">
+              {{ isRecordingVoice() ? 'Stop voice' : 'Voice input' }}
+            </button>
+            @if (isLoading()) {
+              <button class="btn btn-outline-secondary" type="button" (click)="stopGeneration()">
+                Stop
+              </button>
+            } @else {
+              <button
+                class="btn btn-primary"
+                type="submit"
+                [disabled]="!draft().trim() || isCreatingConversation() || isLoadingConversations()">
+                Send
+              </button>
+            }
+          </form>
+          @if (isRecordingVoice()) {
+            <p class="small text-primary mt-2 mb-0" role="status">
+              Listening... Your speech will be added to the prompt.
+            </p>
+          } @else if (!isVoiceSupported()) {
+            <p class="small text-secondary mt-2 mb-0">
+              Voice input is not supported by this browser.
+            </p>
+          } @else {
+            <p class="small text-secondary mt-2 mb-0">
+              Voice recognition is provided by your browser; audio handling depends on its speech service.
+            </p>
+          }
+        </footer>
+      </div>
+    </section>
+  </div>
+
+  @if (pendingDelete(); as conversationToDelete) {
+    <div
+      class="modal fade show d-block"
+      tabindex="-1"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="deleteV3ConversationTitle"
+      aria-describedby="deleteV3ConversationDescription"
+      (keydown.escape)="cancelDelete()">
+      <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content shadow">
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="deleteV3ConversationTitle">
+              Delete this conversation?
+            </h2>
+            <button
+              class="btn-close"
+              type="button"
+              aria-label="Cancel deletion"
+              [disabled]="isDeletingConversation()"
+              (click)="cancelDelete()">
+            </button>
+          </div>
+          <div class="modal-body">
+            <p class="mb-1">
+              You are about to delete <strong>{{ conversationToDelete.title }}</strong>.
+            </p>
+            <p class="text-secondary mb-0" id="deleteV3ConversationDescription">
+              This also deletes its messages from SQL Server and cannot be undone.
+            </p>
+          </div>
+          <div class="modal-footer">
+            <button
+              class="btn btn-outline-secondary"
+              type="button"
+              autofocus
+              [disabled]="isDeletingConversation()"
+              (click)="cancelDelete()">
+              Cancel
+            </button>
+            <button
+              class="btn btn-danger"
+              type="button"
+              [disabled]="isDeletingConversation()"
+              (click)="confirmDeleteConversation()">
+              @if (isDeletingConversation()) {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                Deleting...
+              } @else {
+                Delete conversation
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-backdrop fade show"></div>
+  }
+</main>

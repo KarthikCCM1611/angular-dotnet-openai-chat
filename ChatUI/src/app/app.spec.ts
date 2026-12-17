@@ -25,7 +25,7 @@ describe('App', () => {
       fixture.nativeElement.querySelectorAll('nav[aria-label="Chat version navigation"] a')
     ) as HTMLAnchorElement[];
 
-    expect(links.map(link => link.textContent?.trim())).toEqual(['V1', 'V2']);
-    expect(links.map(link => link.getAttribute('href'))).toEqual(['/', '/v2']);
+    expect(links.map(link => link.textContent?.trim())).toEqual(['V1', 'V2', 'V3']);
+    expect(links.map(link => link.getAttribute('href'))).toEqual(['/', '/v2', '/v3']);
   });
 });

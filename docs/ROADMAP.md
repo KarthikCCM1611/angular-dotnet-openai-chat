@@ -20,7 +20,16 @@
 - V2 has no authentication and is intended for trusted local development only.
 
 ## V3 - Production Hardening
-- Authentication and authorization.
-- Database migrations and caching.
-- Rate limiting and request budgets.
-- Health checks, monitoring, telemetry, and deployment configuration.
+- Implemented in a separate Angular `/v3` route with ADO.NET `/api/v3` and EF Core `/api/v3-ef` APIs while keeping V1 and V2 unchanged. The Angular client currently targets the EF Core API.
+- V3 account creation and email/password sign-in use server-validated, HttpOnly cookie sessions; login and registration show accessible field-level validation. The Angular `/v3` route redirects unauthenticated visitors to `/login`.
+- Store password hashes, user accounts, and conversation ownership in SQL Server. Every V3 conversation query and server cache entry is scoped to the authenticated user; existing unowned conversations are not assigned to a new account.
+- Protect cookie-authenticated mutations with antiforgery tokens. Configure `AllowedOrigins` for the deployed Angular origin and serve production traffic over HTTPS.
+- Allow V3 users to dictate an editable prompt through browser speech recognition before sending.
+- Create the SQL Server database with `V3/Migrations/SqlQuery.sql`; the V3 database service also creates missing tables and indexes at runtime.
+- The numbered `001` and `002` migration scripts are historical SQLite SQL and are not for SQL Server.
+- Mirror V2 create, select, reload, rename, delete, streamed replies, retry, stop, partial-reply, and cache behavior.
+- Store V3 conversations and messages in SQL Server using the `V3Chat` connection string; provide SQL Server credentials through environment-specific configuration or user secrets.
+- The EF Core implementation at `/api/v3-ef` maps the same `ChatApplicationV3` database tables as the ADO.NET implementation. They share accounts and conversations but issue separate authentication cookies; the EF implementation does not modify the ADO.NET implementation.
+
+- Add rate limiting, request budgets, connection resilience, database migration tooling, and secrets provisioning.
+- Add health checks, monitoring, telemetry, structured tracing, and deployment configuration.

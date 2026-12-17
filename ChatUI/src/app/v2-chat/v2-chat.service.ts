@@ -27,7 +27,7 @@ interface V2StreamEvent {
 
 @Injectable({ providedIn: 'root' })
 export class V2ChatService {
-  private readonly apiUrl = `${environment.apiBaseUrl}/api/v2/conversations`;
+  protected readonly apiUrl = `${environment.apiBaseUrl}/api/v2/conversations`;
   private readonly conversationCache = new Map<string, V2Conversation>();
   private readonly conversationCacheVersions = new Map<string, number>();
   private readonly pendingConversationRequests = new Map<
@@ -98,7 +98,7 @@ export class V2ChatService {
   }
 
   async deleteConversation(id: string): Promise<void> {
-    const response = await fetch(`${this.apiUrl}/${encodeURIComponent(id)}`, {
+    const response = await this.sendRequest(`${this.apiUrl}/${encodeURIComponent(id)}`, {
       method: 'DELETE'
     });
     if (!response.ok) {
@@ -147,12 +147,24 @@ export class V2ChatService {
     );
   }
 
+  clearCache(): void {
+    const ids = new Set([
+      ...this.conversationCache.keys(),
+      ...this.conversationCacheVersions.keys(),
+      ...this.pendingConversationRequests.keys()
+    ]);
+    for (const id of ids) {
+      this.invalidateConversationCache(id);
+    }
+    this.pendingConversationRequests.clear();
+  }
+
   private async readStream(
     path: string,
     init: RequestInit,
     onDelta: (delta: string) => void
   ): Promise<void> {
-    const response = await fetch(`${this.apiUrl}/${path}`, init);
+    const response = await this.sendRequest(`${this.apiUrl}/${path}`, init);
     if (!response.ok) {
       throw new Error(
         `Could not send the message (HTTP ${response.status}). ${await response.text()}`
@@ -200,11 +212,15 @@ export class V2ChatService {
   }
 
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
-    const response = await fetch(`${this.apiUrl}${path}`, init);
+    const response = await this.sendRequest(`${this.apiUrl}${path}`, init);
     if (!response.ok) {
       throw new Error(`The V2 chat request failed (HTTP ${response.status}).`);
     }
     return response.json() as Promise<T>;
+  }
+
+  protected sendRequest(url: string, init?: RequestInit): Promise<Response> {
+    return fetch(url, init);
   }
 
   private handleEvent(block: string, onDelta: (delta: string) => void): boolean {
